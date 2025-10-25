@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>📺 TV Deportes 📺</title>
+<script src="https://cdn.jsdelivr.net/npm/@clappr/player@latest/dist/clappr.min.js"></script>
+<style>
+body { 
+  font-family: Arial, sans-serif; 
+  margin: 20px; 
+  background: #0a0f24; 
+  color: #fff; 
+  text-align: center;
+}
+
+
+h1 {
+  background: rgb(29,80,118,0.5);
+  padding: 15px;
+  width:65%;
+  margin: 10px auto;
+}
+h3 {
+  background: rgb(29,80,118,0.5);
+  padding: 8px;
+  width:20%;
+  margin: 10px auto;
+}
+
+#buscador {
+  width: 50%;
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 6px;
+  border: none;
+  margin-bottom: 25px;
+  box-shadow: 0 0 8px rgba(255,255,255,0.3);
+}
+
+#canalesContainer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  width:90%;
+  margin: 0 auto;   
+}
+.status-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  background-color: gray; /* inicial */
+}
+
+.canal-btn { 
+  width: 156px;
+  height: 110px;
+  border: none; 
+  border-radius: 6px; 
+  background: rgb(0,0,0,0.08);
+  box-shadow: 0 0px 6px rgba(255,255,255,0.5);
+  padding: 10px;
+  cursor: pointer; 
+  overflow: hidden;
+  position: relative;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.canal-btn:hover { 
+  transform: scale(1.05);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.9);
+}
+.canal-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.canal-btn span {
+  position: absolute;
+  bottom: 10%;
+  left: 0;
+  right: 0;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+  padding: 6px 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+#myModal { 
+  display: none; 
+  position: fixed; 
+  top:0; 
+  left:0; 
+  width:100%; 
+  height:100%; 
+  background: rgba(0,0,0,0.08); 
+  justify-content: center; 
+  align-items: center; 
+  z-index: 1000;
+}
+#player { 
+  width: 70%; 
+  height: 70%; 
+  background: rgba(255,255,255,0.009);
+  border-radius: 12px;
+  box-shadow: 0 0px 18px rgba(255,255,255,0.5);
+  padding: 50px;
+}
+.close { 
+  position: absolute; 
+  top: 40px; 
+  right: 80px; 
+  font-size: 60px; 
+  cursor: pointer; 
+  color: #fff;
+}
+.close:hover { color: #ff4444; }
+
+#loaderBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0%;
+  height: 10px;
+  background: rgb(29,80,118);
+  transition: width 0.25s linear;
+  z-index: 2000;
+  display: none;
+}
+
+#btnIframe {
+  position: fixed;
+  top: 5px;
+  left: 5px;
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: bold;
+  background: rgb(29,80,118);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s;
+  z-index: 2500;       /* queda por encima de otros elementos */
+}
+
+#btnIframe:hover {
+  transform: scale(1.05);
+  background: rgb(40,100,140);
+}
+#iframeSection {
+  display: none;  /* oculto por defecto */
+  margin-top: 100px;
+  padding: 20px;
+  background: rgba(10,15,36,0.5);
+  border-radius: 6px;
+}
+
+
+/* Overlay inicial */
+#overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0);
+  z-index: 3000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Botón ON/OFF */
+.power-btn {
+  width: 80px;
+  height: 80px;
+  padding: 0px;
+  font-size: 30px;
+  font-weight: bold;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.3s, width 0.3s, height 0.3s;
+}
+.power-btn.off {
+  background: red;
+  color: white;
+}
+.power-btn.on {
+  background: green;
+  color: white;
+}
+.power-btn:hover {
+  transform: scale(1.1);
+}
+
+/* Estado inicial (overlay): botón grande */
+#overlay .power-btn {
+  width: 120px;
+  height: 120px;
+  font-size: 40px;
+}
+
+/* Contenedor del botón fijo (cuando overlay desaparece) */
+#controles {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2500;
+}
+
+
+</style>
+</head>
+<body>
+  <!-- Overlay inicial -->
+  <div id="overlay">
+    <div class="overlay-content">
+      <button id="btnOverlayPower" class="power-btn off">OFF</button>
+    </div>
+  </div>
+
+  <!-- Botón que queda fijo siempre -->
+  <div id="controles">
+    <button id="btnFixedPower" class="power-btn off">OFF</button>
+  </div>
+
+  <!-- 🔘 Botón que lleva a la sección del iframe -->
+  <button id="btnIframe">EVENTOS</button>
+  
+  <h1>📺 Canales de Deportes 📺</h1>
+  <input type="text" id="buscador" placeholder="🔍 Buscar Canal...">
+  <div id="canalesContainer"></div>
+
+  <div id="myModal">
+    <span class="close">&times;</span>
+    <div id="player"></div>
+  </div>
+
+  <div id="loaderBar"></div>
+
+  <div id="iframeSection">
+    <h3>Eventos En Vivo</h3>
+    <iframe 
+      src="https://streamtpmedia.com/eventos.html" 
+      width="90%" 
+      height="600" 
+      style="border:1px solid #1d5076; border-radius:12px; box-shadow:0 0 12px rgba(255,255,255,0.3);">
+    </iframe>
+  </div>
+
+<script>
+let encendido = false;
+let primeraVez = true;
+let player;
+
+// Muestra/oculta banner de PAUSADO (se crea dinámicamente si no existe)
+function showPausedBanner() {
+  let banner = document.getElementById("statusBanner");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "statusBanner";
+    // estilo inline para no tocar CSS
+    banner.style.position = "fixed";
+    banner.style.bottom = "0px";
+    banner.style.left = "50%";
+    banner.style.transform = "translateX(-50%)";
+    banner.style.background = "rgba(255,165,0,0.95)";
+    banner.style.color = "#000";
+    banner.style.padding = "8px 14px";
+    banner.style.borderRadius = "6px";
+    banner.style.zIndex = "2500";
+    banner.style.fontWeight = "700";
+    banner.style.boxShadow = "0 2px 8px rgba(0,0,0,0.4)";
+    banner.textContent = "🔕 Actualización En Pausa — Se muestra información Pre-Cargada";
+    document.body.appendChild(banner);
+  } else {
+    banner.style.display = "block";
+  }
+}
+
+function hidePausedBanner() {
+  const banner = document.getElementById("statusBanner");
+  if (banner) banner.style.display = "none";
+}
+
+// Toggle encendido/apagado
+function togglePower() {
+  encendido = !encendido;
+
+  const btnOverlay = document.getElementById("btnOverlayPower");
+  const btnFixed = document.getElementById("btnFixedPower");
+  const overlay = document.getElementById("overlay");
+
+  if (encendido) {
+    btnOverlay.classList.remove("off");
+    btnOverlay.classList.add("on");
+    btnOverlay.innerText = "ON";
+
+    btnFixed.classList.remove("off");
+    btnFixed.classList.add("on");
+    btnFixed.innerText = "ON";
+
+    // pedir al backend que arranque el proceso
+    fetch("/api/start", { method: "POST" }).catch(err => console.warn("fetch /api/start:", err));
+
+    // esconder overlay solo la primera vez que encendés
+    if (primeraVez) {
+      overlay.style.display = "none";
+      primeraVez = false;
+    }
+
+    // quitar banner de pausado si estaba
+    hidePausedBanner();
+
+  } else {
+    btnOverlay.classList.remove("on");
+    btnOverlay.classList.add("off");
+    btnOverlay.innerText = "OFF";
+
+    btnFixed.classList.remove("on");
+    btnFixed.classList.add("off");
+    btnFixed.innerText = "OFF";
+
+    // pedir al backend que detenga el proceso (libere CPU)
+    fetch("/api/stop", { method: "POST" }).catch(err => console.warn("fetch /api/stop:", err));
+
+    // mostrar banner de pausado pero NO borrar la UI de canales
+    showPausedBanner();
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  const container = document.getElementById("canalesContainer");
+  const modal = document.getElementById("myModal");
+  const buscador = document.getElementById("buscador");
+  const span = document.getElementsByClassName("close")[0];
+  const loader = document.getElementById("loaderBar");
+
+  let totalCanales = 0;
+  let cargados = 0;
+  const canalesMap = {};
+  let canalesVivos = new Set();
+
+  // Asignar eventos a botones de power
+  document.getElementById("btnOverlayPower").onclick = togglePower;
+  document.getElementById("btnFixedPower").onclick = togglePower;
+
+// Mostrar/Ocultar sección de eventos
+const btnIframe = document.getElementById("btnIframe");
+if (btnIframe) {
+  btnIframe.onclick = () => {
+    const iframeSection = document.getElementById("iframeSection");
+    if (iframeSection) {
+      iframeSection.style.display =
+        (iframeSection.style.display === "none" || iframeSection.style.display === "")
+          ? "block"
+          : "none";
+    }
+  };
+}
+
+
+  function abrirModal(url) {
+    modal.style.display = "flex";
+    if (player) player.destroy();
+    player = new Clappr.Player({
+      source: url,
+      parentId: "#player",
+      width: '100%',
+      height: '100%',
+      autoPlay: true
+    });
+  }
+
+  span.onclick = () => {
+    modal.style.display = "none";
+    if (player) player.destroy();
+    player = null;
+  };
+
+  window.onclick = (event) => {
+    if (event.target == modal) {
+      modal.style.display = "none";
+      if (player) player.destroy();
+      player = null;
+    }
+  };
+
+  function renderCanal(canal) {
+    const safeId = canal.nombre.replace(/\s+/g, '_').replace(/[^\w\-]/g, '');
+    let btn = document.getElementById("btn-" + safeId);
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.className = "canal-btn";
+      btn.id = "btn-" + safeId;
+      btn.onclick = () => abrirModal(canal.url);
+
+      const dot = document.createElement("div");
+      dot.className = "status-dot";
+      dot.id = "dot-" + safeId;
+      dot.style.backgroundColor = canal.status === "active" ? "green" : "red";
+      btn.appendChild(dot);
+
+      const img = document.createElement("img");
+      img.src = canal.logo;
+      img.alt = canal.nombre;
+      btn.appendChild(img);
+
+      const spanNombre = document.createElement("span");
+      spanNombre.textContent = canal.nombre;
+      btn.appendChild(spanNombre);
+
+      container.appendChild(btn);
+    } else {
+      btn.onclick = () => abrirModal(canal.url);
+      const dot = document.getElementById("dot-" + safeId);
+      if (dot) dot.style.backgroundColor = canal.status === "active" ? "green" : "red";
+    }
+  }
+
+  function showLoader() {
+    loader.style.display = "block";
+    loader.style.width = "0%";
+  }
+  function hideLoaderDelayed() {
+    loader.style.width = "100%";
+    setTimeout(() => {
+      loader.style.display = "none";
+      loader.style.width = "0%";
+    }, 600);
+  }
+  function actualizarBarra() {
+    if (totalCanales > 0) {
+      const porcentaje = Math.min(100, Math.floor((cargados / totalCanales) * 100));
+      loader.style.width = porcentaje + "%";
+      if (porcentaje >= 100) {
+        setTimeout(() => {
+          loader.style.display = "none";
+          loader.style.width = "0%";
+        }, 600);
+      }
+    }
+  }
+
+  // SSE (desde Flask)
+  const source = new EventSource("/api/canales");
+
+  source.onopen = function() {
+    showLoader();
+    loader.style.width = "30%";
+  };
+
+  source.onmessage = function(event) {
+    // SI ESTÁ APAGADO, ignoramos los eventos (pero mantenemos la UI)
+    if (!encendido) return;
+
+    try {
+      const data = JSON.parse(event.data);
+
+      // Si el backend manda init con total
+      if (data && data.type === "init" && typeof data.total === "number") {
+        totalCanales = data.total;
+        cargados = 0;
+        canalesVivos.clear();
+        showLoader();
+        loader.style.width = "0%";
+        return;
+      }
+
+      // manejar otros tipos (por ejemplo 'off') - aunque si estamos encendidos no los esperamos
+      if (data && data.type === "off") {
+        // no hace nada cuando estamos encendidos
+        return;
+      }
+
+      // Si viene un canal real
+      if (data && data.nombre) {
+        canalesMap[data.nombre] = data;
+        canalesVivos.add(data.nombre);
+        renderCanal(data);
+        cargados++;
+        actualizarBarra();
+      }
+    } catch (e) {
+      console.error("Error SSE:", e);
+    }
+  };
+
+  source.onerror = function(e) {
+    hideLoaderDelayed();
+    // mantener la UI tal cual; limpiar lógica de "no vivos" si corresponde
+    Object.keys(canalesMap).forEach(nombre => {
+      if (!canalesVivos.has(nombre)) {
+        // si querés mantener incluso canales que quedaron "no vivos", podés comentar lo siguiente
+        delete canalesMap[nombre];
+        const safeId = nombre.replace(/\s+/g, '_').replace(/[^\w\-]/g, '');
+        const btn = document.getElementById("btn-" + safeId);
+        if (btn) btn.remove();
+      }
+    });
+    canalesVivos.clear();
+  };
+
+  // Buscador
+  buscador.addEventListener("input", function() {
+    const texto = this.value.toLowerCase();
+    container.innerHTML = "";
+    Object.values(canalesMap)
+      .filter(c => c.nombre.toLowerCase().includes(texto))
+      .forEach(c => renderCanal(c));
+  });
+});
+</script>
+
+
+</body>
+</html>
